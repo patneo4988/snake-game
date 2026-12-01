@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Neon Snake</title>
+<meta name="description" content="A neon arcade snake game. Swipe to steer, eat the orbs, and go faster as you grow.">
+<meta name="theme-color" content="#0b0118">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Neon Snake">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: late-night arcade cabinet, playful and punchy
+   IDEA: a glowing CRT arcade screen in a dark cabinet
+   PICTURE: the board itself, a neon tube snake chasing a pulsing orb
+   COLOUR and TYPE: deep violet night, cyan snake, magenta frame, yellow orb; Audiowide + Rajdhani
+   LAYOUT: compact HUD, square board fills the rest, optional D-pad below */
+:root{color-scheme:dark;--bg:#0b0118;--ink:#f3eaff;--dim:#b7a2d8;--cy:#22f0ff;--mg:#ff2bd6;--yl:#ffe45c;--s:320px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 70% at 50% 0%,#2b0a4d 0%,var(--bg) 62%);color:var(--ink);font:500 17px/1.4 Rajdhani,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;touch-action:none}
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center;gap:12px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+header,footer{width:100%;max-width:600px;display:flex;align-items:center;gap:14px}
+h1{flex:1;margin:0;font:400 clamp(20px,5.5vw,28px)/1 Audiowide,sans-serif;color:var(--mg);text-shadow:0 0 6px var(--mg),0 0 22px #ff2bd688;white-space:nowrap}
+.stat{text-align:right;line-height:1}
+.stat b{display:block;font:400 21px/1.1 Audiowide,sans-serif;color:var(--cy);text-shadow:0 0 8px #22f0ffaa;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--dim)}
+.stat.sp b{color:var(--yl);text-shadow:0 0 8px #ffe45c99}
+button{font:700 17px Rajdhani,sans-serif;color:var(--ink);cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--yl);outline-offset:3px}
+.icon{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:12px;border:1.5px solid #22f0ff77;background:#22f0ff14;padding:0}
+.icon svg{width:20px;height:20px;fill:var(--cy)}
+.stage{flex:1;width:100%;min-height:0;display:grid;place-items:center}
+.board{position:relative;width:var(--s);height:var(--s);border-radius:16px;border:2px solid #ff2bd6cc;background:#06000d;box-shadow:inset 0 0 0 1px #22f0ff33,0 0 18px #ff2bd666,0 0 70px #22f0ff22;overflow:hidden}
+.board.shake{animation:shake .35s}
+@keyframes shake{20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(3px,2px)}}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ov{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:10px;padding:20px;text-align:center;background:#0b0118cc;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);transition:opacity .2s}
+.ov[hidden]{display:none}
+.ov h2{margin:0;font:400 clamp(26px,8vw,44px)/1.05 Audiowide,sans-serif;color:var(--cy);text-shadow:0 0 10px var(--cy),0 0 30px #22f0ff77;text-wrap:balance}
+.ov p{margin:0;max-width:30ch;color:var(--dim);font-size:16px;text-wrap:balance}
+.ov .big{font:400 clamp(44px,14vw,72px)/1 Audiowide,sans-serif;color:var(--yl);text-shadow:0 0 14px #ffe45caa}
+.ov .nb{color:var(--mg);font-weight:700;font-size:18px;text-shadow:0 0 10px #ff2bd699}
+.play{margin-top:8px;min-height:52px;padding:0 34px;border-radius:999px;border:0;background:linear-gradient(90deg,var(--mg),#b14bff);font-size:20px;letter-spacing:.02em;box-shadow:0 0 22px #ff2bd699}
+.play:active{transform:scale(.97)}
+footer{justify-content:space-between;color:var(--dim);font-size:15px}
+.toggle{min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid #ff2bd688;background:#ff2bd614}
+.toggle[aria-pressed=true]{background:#ff2bd640;border-color:var(--mg)}
+.acts{display:flex;gap:8px;flex:none}
+.inst{border-color:#ffe45c99;background:#ffe45c18}
+.toggle[hidden]{display:none}
+.pad{display:grid;grid-template-columns:repeat(3,68px);grid-template-rows:repeat(2,60px);gap:8px;justify-content:center}
+.pad[hidden]{display:none}
+.pad button{border-radius:16px;border:1.5px solid #22f0ff88;background:#22f0ff12;display:grid;place-items:center;padding:0}
+.pad button:active,.pad button.hit{background:#22f0ff44;box-shadow:0 0 16px #22f0ff88}
+.pad svg{width:28px;height:28px;fill:var(--cy)}
+.pad .u{grid-column:2}.pad .l{grid-row:2;grid-column:1}.pad .d{grid-row:2;grid-column:2}.pad .r{grid-row:2;grid-column:3}
+@media (max-height:560px){.pad{grid-template-rows:repeat(2,50px)}}
+@media (prefers-reduced-motion:reduce){.board.shake{animation:none}.ov{transition:none}}
+</style></head><body>
+<div class="app">
+  <header>
+    <h1>Neon Snake</h1>
+    <div class="stat"><b id="score">0</b><span>score</span></div>
+    <div class="stat"><b id="best">0</b><span>best</span></div>
+    <div class="stat sp"><b id="speed">1</b><span>speed</span></div>
+    <button class="icon" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24" id="pauseIco"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button>
+  </header>
+  <div class="stage" id="stage">
+    <div class="board" id="board">
+      <canvas id="cv"></canvas>
+      <div class="ov" id="ov">
+        <h2 id="ovTitle">Neon Snake</h2>
+        <div class="big" id="ovScore" hidden>0</div>
+        <div class="nb" id="ovNew" hidden>New best!</div>
+        <p id="ovText">Swipe anywhere to steer. Eat the glowing orbs — every bite makes you longer and faster.</p>
+        <button class="play" id="playBtn">Play</button>
+      </div>
+    </div>
+  </div>
+  <div class="pad" id="pad" hidden>
+    <button class="u" data-d="0,-1" aria-label="Up"><svg viewBox="0 0 24 24"><path d="M12 6l8 10H4z"/></svg></button>
+    <button class="l" data-d="-1,0" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M6 12l10-8v16z"/></svg></button>
+    <button class="d" data-d="0,1" aria-label="Down"><svg viewBox="0 0 24 24"><path d="M12 18L4 8h16z"/></svg></button>
+    <button class="r" data-d="1,0" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M18 12L8 20V4z"/></svg></button>
+  </div>
+  <footer>
+    <span id="hint">Swipe to steer · arrows or WASD on keyboard</span>
+    <span class="acts">
+      <button class="toggle inst" id="installBtn" hidden>Install</button>
+      <button class="toggle" id="padBtn" aria-pressed="false">D-pad</button>
+    </span>
+  </footer>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),board=$('board'),stage=$('stage');
+const N=20,BASE=150,MIN=58,STEP=4;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let best=+store.get('neonSnake.best',0)||0;
+let snake=[],prev=[],dir={x:1,y:0},queue=[],food={x:0,y:0},score=0,state='ready',stepMs=BASE,acc=0,last=0,parts=[],size=320,cell=16,isNew=false,flash=0;
+
+function hud(){
+  $('score').textContent=score;$('best').textContent=best;
+  $('speed').textContent=1+Math.round((BASE-stepMs)/(BASE-MIN)*9);
+}
+function reset(){
+  const m=N>>1;
+  snake=[{x:m-2,y:m},{x:m-3,y:m},{x:m-4,y:m}];prev=snake.map(p=>({...p}));
+  dir={x:1,y:0};queue=[];score=0;stepMs=BASE;acc=0;parts=[];isNew=false;flash=0;
+  placeFood();hud();
+}
+function placeFood(){
+  const free=[];
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!snake.some(s=>s.x===x&&s.y===y))free.push({x,y});
+  if(!free.length){over(true);return}
+  food=free[Math.random()*free.length|0];
+}
+function overlay(kind){
+  const ov=$('ov');
+  if(!kind){ov.hidden=true;return}
+  ov.hidden=false;
+  const t={ready:['Neon Snake','Swipe anywhere to steer. Eat the glowing orbs — every bite makes you longer and faster.','Play'],
+    paused:['Paused','Take a breath. The orb will wait.','Resume'],
+    over:['Game over',isNew?'':'Best: '+best,'Play again'],
+    win:['You filled the grid!','Absolute legend.','Play again']}[kind];
+  $('ovTitle').textContent=t[0];$('ovText').textContent=t[1];$('ovText').hidden=!t[1];$('playBtn').textContent=t[2];
+  $('ovScore').hidden=!(kind==='over'||kind==='win');$('ovScore').textContent=score;
+  $('ovNew').hidden=!((kind==='over'||kind==='win')&&isNew);
+  setTimeout(()=>$('playBtn').focus({preventScroll:true}),0);
+}
+function setPauseIcon(){
+  const p=state==='play';
+  $('pauseIco').innerHTML=p?'<rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/>':'<path d="M7 4l13 8-13 8z"/>';
+  $('pauseBtn').setAttribute('aria-label',p?'Pause':'Play');
+}
+function start(){if(state==='over'||state==='win'||state==='ready')reset();state='play';last=performance.now();overlay(null);setPauseIcon()}
+function pause(){if(state!=='play')return;state='paused';overlay('paused');setPauseIcon()}
+function over(win){
+  state=win?'win':'over';
+  if(score>best){best=score;isNew=true;store.set('neonSnake.best',best)}
+  hud();
+  if(!reduce){board.classList.remove('shake');void board.offsetWidth;board.classList.add('shake');burst(snake[0],'#ff2bd6',26);flash=1}
+  setTimeout(()=>{if(state===(win?'win':'over')){overlay(state);setPauseIcon()}},reduce?0:450);
+}
+function turn(dx,dy){
+  if(state==='ready'){start()}
+  if(state!=='play')return;
+  const ref=queue.length?queue[queue.length-1]:dir;
+  if((ref.x===-dx&&ref.y===-dy)||(ref.x===dx&&ref.y===dy))return;
+  if(queue.length<3)queue.push({x:dx,y:dy});
+}
+function burst(c,color,n){
+  if(reduce)return;
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=1.5+Math.random()*3.5;
+    parts.push({x:(c.x+.5)*cell,y:(c.y+.5)*cell,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,color})}
+}
+function step(){
+  if(queue.length)dir=queue.shift();
+  const h={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+  if(h.x<0||h.y<0||h.x>=N||h.y>=N){over(false);return}
+  const eat=h.x===food.x&&h.y===food.y;
+  const body=eat?snake:snake.slice(0,-1);
+  if(body.some(s=>s.x===h.x&&s.y===h.y)){over(false);return}
+  prev=snake.map(p=>({...p}));
+  snake.unshift(h);
+  if(eat){score++;stepMs=Math.max(MIN,BASE-score*STEP);burst(food,'#ffe45c',16);placeFood();hud()}
+  else snake.pop();
+}
+function resize(){
+  const s=Math.floor(Math.min(stage.clientWidth,stage.clientHeight,600));
+  if(s<=0)return;
+  size=s;cell=s/N;board.style.setProperty('--s',s+'px');
+  const dpr=Math.min(window.devicePixelRatio||1,2.5);
+  cv.width=Math.round(s*dpr);cv.height=Math.round(s*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+const ro=new ResizeObserver(resize);ro.observe(stage);
+
+function draw(t){
+  ctx.clearRect(0,0,size,size);
+  // grid dots
+  ctx.fillStyle='#7b4dff33';
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){ctx.beginPath();ctx.arc((x+.5)*cell,(y+.5)*cell,Math.max(1,cell*.06),0,7);ctx.fill()}
+  // food
+  if(state!=='ready'||true){
+    const pulse=reduce?1:1+Math.sin(t/180)*.12,fx=(food.x+.5)*cell,fy=(food.y+.5)*cell,r=cell*.32*pulse;
+    ctx.save();ctx.shadowColor='#ffe45c';ctx.shadowBlur=cell*.9;
+    const g=ctx.createRadialGradient(fx-r*.3,fy-r*.3,r*.1,fx,fy,r);g.addColorStop(0,'#fffbe0');g.addColorStop(.5,'#ffe45c');g.addColorStop(1,'#ff8a3d');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(fx,fy,r,0,7);ctx.fill();ctx.restore();
+  }
+  // snake, interpolated between previous and current cells
+  const k=state==='play'?Math.min(acc/stepMs,1):1;
+  const pts=snake.map((p,i)=>{const q=prev[i]||prev[prev.length-1]||p;return{x:(q.x+(p.x-q.x)*k+.5)*cell,y:(q.y+(p.y-q.y)*k+.5)*cell}});
+  ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.save();ctx.shadowColor='#22f0ff';ctx.shadowBlur=cell*.8;ctx.strokeStyle='#22f0ff55';ctx.lineWidth=cell*.72;
+  ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));if(pts.length===1)ctx.lineTo(pts[0].x+.1,pts[0].y);ctx.stroke();ctx.restore();
+  const L=pts.length;
+  for(let i=L-1;i>0;i--){
+    const f=i/Math.max(L-1,1);
+    ctx.strokeStyle=`hsl(${186+f*124} 100% ${62-f*8}%)`;ctx.lineWidth=cell*(.68-f*.2);
+    ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[i-1].x,pts[i-1].y);ctx.stroke();
+  }
+  // head + eyes
+  const h=pts[0],dx=dir.x,dy=dir.y;
+  ctx.fillStyle='#bffbff';ctx.beginPath();ctx.arc(h.x,h.y,cell*.4,0,7);ctx.fill();
+  ctx.fillStyle='#12002a';
+  [[-1],[1]].forEach(([s])=>{const ex=h.x+dx*cell*.14+(-dy)*s*cell*.17,ey=h.y+dy*cell*.14+dx*s*cell*.17;ctx.beginPath();ctx.arc(ex,ey,cell*.085,0,7);ctx.fill()});
+  // particles
+  for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vx*=.94;p.vy*=.94;p.life-=.03;
+    ctx.globalAlpha=Math.max(p.life,0);ctx.fillStyle=p.color;ctx.fillRect(p.x-2,p.y-2,4,4)}
+  ctx.globalAlpha=1;parts=parts.filter(p=>p.life>0);
+  if(flash>0){ctx.fillStyle=`rgba(255,43,214,${flash*.25})`;ctx.fillRect(0,0,size,size);flash=Math.max(0,flash-.05)}
+}
+function loop(t){
+  const dt=t-last;last=t;
+  if(state==='play'){acc+=Math.min(dt,200);while(acc>=stepMs&&state==='play'){acc-=stepMs;step()}}
+  draw(t);requestAnimationFrame(loop);
+}
+
+// swipe anywhere on the play area
+let sx=0,sy=0,track=false;
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;sx=e.clientX;sy=e.clientY;track=true});
+stage.addEventListener('pointermove',e=>{
+  if(!track)return;
+  const dx=e.clientX-sx,dy=e.clientY-sy,th=Math.max(16,size*.045);
+  if(Math.abs(dx)<th&&Math.abs(dy)<th)return;
+  Math.abs(dx)>Math.abs(dy)?turn(Math.sign(dx),0):turn(0,Math.sign(dy));
+  sx=e.clientX;sy=e.clientY;
+});
+['pointerup','pointercancel','pointerleave'].forEach(n=>stage.addEventListener(n,()=>track=false));
+
+// d-pad
+document.querySelectorAll('#pad button').forEach(b=>b.addEventListener('pointerdown',e=>{
+  e.preventDefault();const [x,y]=b.dataset.d.split(',').map(Number);turn(x,y);
+  b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),120);
+}));
+function setPad(on){$('pad').hidden=!on;$('padBtn').setAttribute('aria-pressed',on);$('hint').textContent=on?'Swipe or tap the arrows':'Swipe to steer · arrows or WASD on keyboard';store.set('neonSnake.pad',on?'1':'0');resize()}
+$('padBtn').addEventListener('click',()=>setPad($('pad').hidden));
+setPad(store.get('neonSnake.pad','0')==='1');
+
+// keyboard
+const keys={ArrowUp:[0,-1],w:[0,-1],W:[0,-1],ArrowDown:[0,1],s:[0,1],S:[0,1],ArrowLeft:[-1,0],a:[-1,0],A:[-1,0],ArrowRight:[1,0],d:[1,0],D:[1,0]};
+addEventListener('keydown',e=>{
+  if(keys[e.key]){e.preventDefault();turn(...keys[e.key]);return}
+  if(e.key===' '||e.key==='p'||e.key==='P'||e.key==='Escape'){e.preventDefault();state==='play'?pause():start()}
+});
+
+$('playBtn').addEventListener('click',start);
+$('pauseBtn').addEventListener('click',()=>state==='play'?pause():start());
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+addEventListener('blur',pause);
+
+// PWA: offline support + install prompt
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+}
+let deferred=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installBtn').hidden=false});
+$('installBtn').addEventListener('click',async()=>{
+  if(!deferred)return;pause();deferred.prompt();
+  try{await deferred.userChoice}catch(e){}
+  deferred=null;$('installBtn').hidden=true;
+});
+addEventListener('appinstalled',()=>{deferred=null;$('installBtn').hidden=true});
+
+reset();resize();overlay('ready');setPauseIcon();requestAnimationFrame(t=>{last=t;loop(t)});
+}
+</script>
+</body></html>
