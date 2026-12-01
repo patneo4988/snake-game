@@ -1,6 +1,6 @@
 // Neon Snake service worker: makes the game playable offline.
 // Bump VERSION whenever you change any cached file so players get the update.
-const VERSION = 'neon-snake-v1';
+const VERSION = 'neon-snake-v2';
 const PRECACHE = [
   '/',
   '/manifest.webmanifest',
